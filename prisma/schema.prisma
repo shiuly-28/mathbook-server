@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PLAYER
+  OWNER
+  ADMIN
+}
+
+enum Status {
+  PENDING
+  PAID
+  APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  password  String?
+  role      Role      @default(PLAYER)
+  isBlocked Boolean   @default(false)
+  turfs     Turf[]
+  bookings  Booking[]
+}
+
+model Turf {
+  id           String    @id @default(cuid())
+  name         String
+  location     String
+  pricePerHour Int
+  owner        User      @relation(fields: [ownerId], references: [id])
+  ownerId      String
+  bookings     Booking[]
+}
+
+model Booking {
+  id            String   @id @default(cuid())
+  date          DateTime @db.Date
+  startHour     Int
+  amount        Int
+  status        Status   @default(PENDING)
+  transactionId String   @unique
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String
+  turf          Turf     @relation(fields: [turfId], references: [id])
+  turfId        String
+  createdAt     DateTime @default(now())
+}
