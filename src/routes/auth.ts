@@ -1,9 +1,10 @@
 import { Router, type Response } from "express";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { verifyToken } from "../middleware/auth.js";
+import { createToken } from "../utils/jwt.js";
+import { sendResponse } from "../utils/sendResponse.js";
 
 const router = Router();
 
@@ -18,8 +19,7 @@ const registerSchema = loginSchema.extend({
 });
 
 function setToken(res: Response, id: string) {
-  const token = jwt.sign({ id }, process.env.JWT_SECRET!, { expiresIn: "7d" });
-  res.cookie("token", token, {
+  res.cookie("token", createToken(id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -29,36 +29,43 @@ function setToken(res: Response, id: string) {
 
 router.post("/register", async (req, res) => {
   const result = registerSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ message: "Invalid input" });
+  if (!result.success) return sendResponse(res, 400, "Invalid input");
 
   const { name, email, password, role } = result.data;
   const exists = await prisma.user.findUnique({ where: { email } });
-  if (exists) return res.status(409).json({ message: "Email already used" });
+  if (exists) return sendResponse(res, 409, "Email already used");
 
   const user = await prisma.user.create({
     data: { name, email, role, password: await bcrypt.hash(password, 10) },
   });
 
   setToken(res, user.id);
-  res.status(201).json({ id: user.id, name, email, role });
+  sendResponse(res, 201, "Registered", { id: user.id, name, email, role });
 });
 
 router.post("/login", async (req, res) => {
   const result = loginSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ message: "Invalid input" });
+  if (!result.success) return sendResponse(res, 400, "Invalid input");
 
   const { email, password } = result.data;
   const user = await prisma.user.findUnique({ where: { email } });
 
   if (!user?.password || !(await bcrypt.compare(password, user.password))) {
-    return res.status(401).json({ message: "Wrong email or password" });
+    return sendResponse(res, 401, "Wrong email or password");
   }
-  if (user.isBlocked) return res.status(403).json({ message: "You are blocked" });
+  if (user.isBlocked) return sendResponse(res, 403, "You are blocked");
 
   setToken(res, user.id);
-  res.json({ id: user.id, name: user.name, email, role: user.role });
+  sendResponse(res, 200, "Logged in", { id: user.id, name: user.name, email, role: user.role });
 });
 
+router.get("/me", verifyToken, (_req, res) => {
+  sendResponse(res, 200, "Profile", res.locals.user);
+});
 
+router.post("/logout", (_req, res) => {
+  res.clearCookie("token");
+  sendResponse(res, 200, "Logged out");
+});
 
 export default router;

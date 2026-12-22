@@ -1,20 +1,18 @@
 import type { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
 import { prisma } from "../prisma.js";
+import { readToken } from "../utils/jwt.js";
+import { sendResponse } from "../utils/sendResponse.js";
 
 export async function verifyToken(req: Request, res: Response, next: NextFunction) {
   let userId: string;
   try {
-    const payload = jwt.verify(req.cookies.token, process.env.JWT_SECRET!) as { id: string };
-    userId = payload.id;
+    userId = readToken(req.cookies.token).id;
   } catch {
-    return res.status(401).json({ message: "Please login" });
+    return sendResponse(res, 401, "Please login");
   }
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || user.isBlocked) {
-    return res.status(403).json({ message: "Access denied" });
-  }
+  if (!user || user.isBlocked) return sendResponse(res, 403, "Access denied");
 
   res.locals.user = { id: user.id, name: user.name, email: user.email, role: user.role };
   next();
@@ -22,8 +20,6 @@ export async function verifyToken(req: Request, res: Response, next: NextFunctio
 
 export const verifyRole = (...roles: string[]) =>
   (req: Request, res: Response, next: NextFunction) => {
-    if (!roles.includes(res.locals.user.role)) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
+    if (!roles.includes(res.locals.user.role)) return sendResponse(res, 403, "Forbidden");
     next();
   };
