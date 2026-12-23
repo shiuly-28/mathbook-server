@@ -31,3 +31,4 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(500).json({ message: "Something went wrong" });
 };
 app.use(errorHandler);
+export default app;
