@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 import authRouter from "./routes/auth.js";
 import turfRouter from "./routes/turfs.js";
 import bookingRouter from "./routes/bookings.js";
+import adminRouter from "./routes/admin.js"
 
 export const app = express();
 
@@ -20,6 +21,7 @@ app.get("/", (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/turfs", turfRouter);
 app.use("/api/bookings", bookingRouter);
+app.use("/api/admin", adminRouter);
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ZodError) {

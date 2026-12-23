@@ -72,6 +72,8 @@ router.post("/", verifyToken, verifyRole("PLAYER"), async (req, res) => {
 });
 
 router.post("/payment/success", async (req, res) => {
+  console.log("CALLBACK:", req.body.status, req.body.tran_id);
+
   const data = await validatePayment(String(req.body.val_id));
   const booking = await prisma.booking.findUnique({ where: { transactionId: String(data.tran_id) } });
 
@@ -79,6 +81,8 @@ router.post("/payment/success", async (req, res) => {
     booking &&
     ["VALID", "VALIDATED"].includes(data.status) &&
     Number(data.amount) === booking.amount;
+
+  console.log("RESULT:", data.status, data.amount, booking?.status, valid);
 
   if (valid) {
     await prisma.booking.updateMany({
