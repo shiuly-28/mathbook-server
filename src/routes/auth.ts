@@ -8,5 +8,6 @@ router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.get("/me", verifyToken, authController.me);
 router.post("/logout", authController.logout);
+router.post("/google", authController.google);
 
 export default router;

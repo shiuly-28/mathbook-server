@@ -33,3 +33,9 @@ export function logout(_req: Request, res: Response) {
   res.clearCookie("token");
   sendResponse(res, 200, "Logged out");
 }
+
+export async function google(req: Request, res: Response) {
+  const user = await authService.googleLogin(String(req.body.credential));
+  setToken(res, user.id);
+  sendResponse(res, 200, "Logged in", user);
+}
