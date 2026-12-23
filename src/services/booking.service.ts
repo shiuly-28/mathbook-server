@@ -92,3 +92,16 @@ export async function changeStatus(id: string, ownerId: string, status: Status) 
   });
   if (!count) throw new AppError(400, "Status change not allowed");
 }
+
+export async function cancelOwn(id: string, userId: string) {
+  const { count } = await prisma.booking.updateMany({
+    where: { id, userId, status: "PENDING" },
+    data: { status: "CANCELLED" },
+  });
+  if (!count) throw new AppError(400, "Only your pending booking can be cancelled");
+}
+
+export async function removeOwn(id: string, userId: string) {
+  const { count } = await prisma.booking.deleteMany({ where: { id, userId, status: "PENDING" } });
+  if (!count) throw new AppError(400, "Only your pending booking can be deleted");
+}
