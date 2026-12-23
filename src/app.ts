@@ -1,11 +1,11 @@
-import express, { type ErrorRequestHandler } from "express";
+import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import { ZodError } from "zod";
 import authRouter from "./routes/auth.js";
 import turfRouter from "./routes/turfs.js";
 import bookingRouter from "./routes/bookings.js";
-import adminRouter from "./routes/admin.js"
+import adminRouter from "./routes/admin.js";
+import { errorHandler } from "./middleware/error.js";
 
 export const app = express();
 
@@ -23,12 +23,5 @@ app.use("/api/turfs", turfRouter);
 app.use("/api/bookings", bookingRouter);
 app.use("/api/admin", adminRouter);
 
-const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof ZodError) {
-    return res.status(400).json({ message: "Invalid input", errors: err.issues });
-  }
-  console.error(err);
-  res.status(500).json({ message: "Something went wrong" });
-};
 app.use(errorHandler);
 export default app;
