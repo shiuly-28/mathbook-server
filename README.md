@@ -23,7 +23,6 @@ Next.js, TypeScript, Tailwind CSS, Express, Prisma, PostgreSQL (Neon), Vercel
 ## Test Accounts
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@example.com | 123456 |
 | Owner | owner@example.com | 123456 |
 | Player | test@example.com | 123456 |
 
